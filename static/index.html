@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LyricsAuto — Automatic Lyrics Timestamp &amp; LRC Generator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">♪</div>
+        <div>
+          <h1>LyricsAuto</h1>
+          <p class="subtitle">Automatic lyrics timestamps &amp; LRC studio for any music audio or video</p>
+        </div>
+      </div>
+      <div class="topbar-badges">
+        <span class="badge">Audio &amp; Video</span>
+        <span class="badge">Standard &amp; Enhanced LRC</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left Panel: Input & Settings -->
+      <section class="panel config-panel">
+        <div class="panel-header">
+          <h2>1. Source &amp; Settings</h2>
+        </div>
+
+        <form id="job-form" class="form-stack">
+          <div class="source-switch" role="tablist" aria-label="Media Source">
+            <button type="button" class="source-btn active" data-source="file" role="tab" aria-selected="true">
+              Upload File
+            </button>
+            <button type="button" class="source-btn" data-source="youtube" role="tab" aria-selected="false">
+              YouTube URL
+            </button>
+          </div>
+
+          <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload audio or video file">
+            <input
+              id="file-input"
+              type="file"
+              accept="audio/*,video/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,.aac,.wma,.mp4,.mkv,.webm,.mov,.avi"
+              hidden
+            />
+            <div class="drop-icon">🎵</div>
+            <p class="drop-title" id="drop-title">Drop audio or video here, or click to browse</p>
+            <p class="drop-hint" id="drop-hint">MP3, WAV, FLAC, M4A, OGG, MP4, MKV, WEBM, MOV...</p>
+          </div>
+
+          <div id="youtube-input-group" class="field-group youtube-box hidden">
+            <label for="youtube-url">YouTube Song or Video Link</label>
+            <input
+              id="youtube-url"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+              autocomplete="off"
+            />
+            <p class="field-hint">Fetches audio directly from YouTube so you can match, stamp, and export LRC.</p>
+          </div>
+
+          <div class="mode-switch" role="tablist" aria-label="Generation Mode">
+            <button type="button" class="mode-btn active" data-mode="transcribe" role="tab" aria-selected="true">
+              Auto-Transcribe
+            </button>
+            <button type="button" class="mode-btn" data-mode="align" role="tab" aria-selected="false">
+              Align My Lyrics
+            </button>
+          </div>
+
+          <div id="lyrics-input-group" class="field-group hidden">
+            <div class="field-label-row">
+              <label for="lyrics-text">Paste Your Lyrics</label>
+              <label class="text-btn" for="lyrics-file-input">Load .txt / .lrc</label>
+              <input id="lyrics-file-input" type="file" accept=".txt,.lrc" hidden />
+            </div>
+            <textarea
+              id="lyrics-text"
+              rows="7"
+              placeholder="Paste song lyrics here (one line per lyric line).&#10;[Verse 1] / [Chorus] headers are automatically skipped during alignment."
+            ></textarea>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="model-size">Whisper Model</label>
+              <select id="model-size">
+                <option value="tiny">tiny (fastest)</option>
+                <option value="base">base (faster)</option>
+                <option value="small" selected>small (recommended for music)</option>
+                <option value="medium">medium (high accuracy)</option>
+                <option value="turbo">turbo (fast high-accuracy)</option>
+                <option value="large-v3">large-v3 (heaviest)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="language">Language</label>
+              <select id="language">
+                <option value="auto" selected>Auto-detect</option>
+                <option value="en">English (en)</option>
+                <option value="ja">Japanese (ja)</option>
+                <option value="ko">Korean (ko)</option>
+                <option value="zh">Chinese (zh)</option>
+                <option value="es">Spanish (es)</option>
+                <option value="fr">French (fr)</option>
+                <option value="de">German (de)</option>
+                <option value="pt">Portuguese (pt)</option>
+                <option value="id">Indonesian (id)</option>
+                <option value="th">Thai (th)</option>
+                <option value="vi">Vietnamese (vi)</option>
+                <option value="km">Khmer (km)</option>
+                <option value="hi">Hindi (hi)</option>
+                <option value="ar">Arabic (ar)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="granularity">Timestamp Style</label>
+            <select id="granularity">
+              <option value="line" selected>Line-by-Line (Namida / Standard LRC)</option>
+              <option value="word">Word-by-Word (Karaoke Enhanced LRC)</option>
+            </select>
+          </div>
+
+          <div class="toggles-row">
+            <label class="toggle-chip" title="Optional: isolates centered vocals from heavy drums, but slower and may soften wide stereo choruses">
+              <input id="isolate-vocals" type="checkbox" />
+              <span>AI Vocal Isolation</span>
+            </label>
+            <label class="toggle-chip" title="Optional: Silero speech filter (leave off for singing or Nightcore so loud choruses are not skipped)">
+              <input id="use-vad" type="checkbox" />
+              <span>VAD Filter</span>
+            </label>
+            <label class="toggle-chip" title="Apply extra bandpass and dynamic loudness normalization">
+              <input id="vocal-focus" type="checkbox" />
+              <span>Vocal EQ Boost</span>
+            </label>
+          </div>
+
+          <details class="metadata-details">
+            <summary>Track Info (LRC Tags)</summary>
+            <div class="grid-3">
+              <div class="field-group">
+                <label for="meta-title">Title [ti:]</label>
+                <input id="meta-title" type="text" placeholder="Track title" />
+              </div>
+              <div class="field-group">
+                <label for="meta-artist">Artist [ar:]</label>
+                <input id="meta-artist" type="text" placeholder="Artist name" />
+              </div>
+              <div class="field-group">
+                <label for="meta-album">Album [al:]</label>
+                <input id="meta-album" type="text" placeholder="Album name" />
+              </div>
+            </div>
+          </details>
+
+          <button id="submit-btn" type="submit" class="primary-btn" disabled>
+            Generate Timestamps
+          </button>
+
+          <div id="status-card" class="status-card hidden" aria-live="polite">
+            <div class="status-top">
+              <span id="status-text">Ready</span>
+              <span id="status-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="error-banner" class="error-banner hidden" role="alert"></div>
+        </form>
+      </section>
+
+      <!-- Right Panel: Player, Synced Editor & LRC Export -->
+      <section class="panel studio-panel">
+        <div class="panel-header studio-header">
+          <h2>2. Synced Preview &amp; LRC Export</h2>
+          <div class="export-controls">
+            <div class="format-pill" role="group" aria-label="LRC Format">
+              <button type="button" class="fmt-btn active" data-format="standard">Standard LRC</button>
+              <button type="button" class="fmt-btn" data-format="enhanced">Enhanced Word LRC</button>
+            </div>
+            <button id="copy-lrc-btn" type="button" class="secondary-btn" disabled>Copy LRC</button>
+            <button id="download-lrc-btn" type="button" class="accent-btn" disabled>Download .lrc</button>
+          </div>
+        </div>
+
+        <!-- Media Player -->
+        <div id="player-box" class="player-box hidden">
+          <video id="video-player" class="media-el hidden" controls playsinline></video>
+          <audio id="audio-player" class="media-el hidden" controls></audio>
+          <div class="player-toolbar">
+            <div class="meta-pill-group">
+              <span id="track-lang-badge" class="info-pill hidden"></span>
+              <span id="track-count-badge" class="info-pill hidden"></span>
+            </div>
+            <div class="offset-controls">
+              <button type="button" class="mini-btn" id="tap-sync-btn" title="Press Space while playing to stamp each line in order">Tap Sync (Space)</button>
+              <span class="offset-label">Offset:</span>
+              <button type="button" class="mini-btn" id="offset-minus">-0.1s</button>
+              <span id="offset-display" class="offset-value">0.00s</span>
+              <button type="button" class="mini-btn" id="offset-plus">+0.1s</button>
+              <button type="button" class="mini-btn" id="add-line-btn">+ Line</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-studio" class="empty-studio">
+          <div class="empty-icon">⏱️</div>
+          <h3>No lyrics generated yet</h3>
+          <p>Upload any song or music video on the left and click <strong>Generate Timestamps</strong> to preview live karaoke sync and download your <code>.lrc</code> file.</p>
+        </div>
+
+        <!-- Tabs: Editor vs Raw LRC -->
+        <div id="studio-content" class="studio-content hidden">
+          <div class="studio-tabs">
+            <button type="button" class="studio-tab active" data-tab="editor">Live Synced Editor</button>
+            <button type="button" class="studio-tab" data-tab="lrc">LRC Preview</button>
+          </div>
+
+          <div id="tab-editor" class="lyrics-list" aria-label="Synced lyrics editor"></div>
+
+          <div id="tab-lrc" class="lrc-preview-wrap hidden">
+            <textarea id="lrc-preview" class="lrc-preview" readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
